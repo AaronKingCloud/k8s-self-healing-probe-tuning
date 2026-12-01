@@ -34,7 +34,15 @@ spec:
         envFrom:
         - configMapRef:
             name: flaky-config-apking1
-
+        
+        # Define the startup probe for the container 120 seconds to allow for the application to start up properly before considering it failed
+        startupProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 5
+          failureThreshold: 24
+          
         # Define the readiness and liveness probes for the container
         readinessProbe:
           httpGet:
