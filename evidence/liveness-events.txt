@@ -1,5 +1,5 @@
 LAST SEEN   TYPE     REASON    OBJECT         MESSAGE
-54m         Normal   Pulling   pod/curl-pod   Pulling image "curlimages/curl:latest"
-54m         Normal   Created   pod/curl-pod   Container created
-54m         Normal   Started   pod/curl-pod   Container started
-54m         Normal   Pulled    pod/curl-pod   Successfully pulled image "curlimages/curl:latest" in 445ms (445ms including waiting). Image size: 10853220 bytes.
+54m         Normal   Pulling   pod/curl-040171092   Pulling image "curlimages/curl:latest"
+54m         Normal   Created   pod/curl-040171092   Container created
+54m         Normal   Started   pod/curl-040171092   Container started
+54m         Normal   Pulled    pod/curl-040171092   Successfully pulled image "curlimages/curl:latest" in 445ms (445ms including waiting). Image size: 10853220 bytes.

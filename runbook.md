@@ -1,6 +1,6 @@
 # Project 15 Runbook
 ## CLO835 - Self-Healing and Probe Tuning
-### Aaron King (apking1)
+### Aaron King (040171092)
 
 ---
 
@@ -30,7 +30,7 @@ kind
 Namespace:
 
 ```text
-probes-apking1
+probes-040171092
 ```
 
 Application:
@@ -149,7 +149,7 @@ From repository root:
 
 ```bash
 kind create cluster \
-  --name probe-student \
+  --name probe-040171092 \
   --config kind-config.yaml
 ```
 
@@ -162,9 +162,9 @@ kubectl get nodes
 Expected:
 
 ```text
-probe-student-control-plane
-probe-student-worker
-probe-student-worker2
+probe-040171092-control-plane
+probe-040171092-worker
+probe-040171092-worker2
 ```
 
 All nodes should report:
@@ -178,7 +178,7 @@ Ready
 ## Load Docker Image
 
 ```bash
-kind load docker-image flaky-app:v1 --name probe-student
+kind load docker-image flaky-app:v1 --name probe-040171092
 ```
 
 Expected:
@@ -202,13 +202,13 @@ kubectl apply -f manifests/20-deployment.yaml
 
 kubectl apply -f manifests/30-service.yaml
 
-kubectl apply -f manifests/40-curl-pod.yaml
+kubectl apply -f manifests/40-curl-040171092.yaml
 ```
 
 Verify deployment:
 
 ```bash
-kubectl get all -n probes-apking1
+kubectl get all -n probes-040171092
 ```
 
 Expected:
@@ -227,19 +227,19 @@ Service exists
 Execute curl from inside the cluster:
 
 ```bash
-kubectl exec -n probes-apking1 curl-pod -- curl http://flaky-svc-apking1:8080/
+kubectl exec -n probes-040171092 curl-040171092 -- curl http://flaky-svc-040171092:8080/
 ```
 
 Expected:
 
 ```text
-hello from apking1 pod=<pod-name>
+hello from 040171092 pod=<pod-name>
 ```
 
 Example:
 
 ```text
-hello from apking1 pod=flaky-apking1-74f7ffdf69-74ngw
+hello from 040171092 pod=flaky-040171092-74f7ffdf69-74ngw
 ```
 
 This confirms:
@@ -269,7 +269,7 @@ readinessProbe:
 ## Verify Probe
 
 ```bash
-kubectl describe deployment flaky-apking1 -n probes-apking1
+kubectl describe deployment flaky-040171092 -n probes-040171092
 ```
 
 Expected:
@@ -316,19 +316,19 @@ livenessProbe:
 Identify a pod:
 
 ```bash
-kubectl get pods -n probes-apking1
+kubectl get pods -n probes-040171092
 ```
 
 Forward traffic:
 
 ```bash
-kubectl port-forward -n probes-apking1 <pod-name> 8080:8080
+kubectl port-forward -n probes-040171092 <pod-name> 8080:8080
 ```
 
 Example:
 
 ```bash
-kubectl port-forward -n probes-apking1 flaky-apking1-867778c474-gzqxq 8080:8080
+kubectl port-forward -n probes-040171092 flaky-040171092-867778c474-gzqxq 8080:8080
 ```
 
 ---
@@ -356,7 +356,7 @@ Expected:
 ## Monitor Recovery
 
 ```bash
-kubectl get pods -n probes-apking1 -w
+kubectl get pods -n probes-040171092 -w
 ```
 
 Observed sequence:
@@ -440,13 +440,13 @@ kubectl apply -f manifests/10-configmap.yaml
 Restart deployment:
 
 ```bash
-kubectl rollout restart deployment/flaky-apking1 -n probes-apking1
+kubectl rollout restart deployment/flaky-040171092 -n probes-040171092
 ```
 
 Verify environment variable:
 
 ```bash
-kubectl exec -n probes-apking1 <pod-name> -- env | findstr STARTUP
+kubectl exec -n probes-040171092 <pod-name> -- env | findstr STARTUP
 ```
 
 Expected:
@@ -486,7 +486,7 @@ Pod reaches 1/1 Running after startup
 Monitor:
 
 ```bash
-kubectl get pods -n probes-apking1 -w
+kubectl get pods -n probes-040171092 -w
 ```
 
 Observed:
@@ -588,7 +588,7 @@ CrashLoopBackOff
 ## Observe Failure
 
 ```bash
-kubectl get pods -n probes-apking1 -w
+kubectl get pods -n probes-040171092 -w
 ```
 
 Observed:
@@ -614,7 +614,7 @@ CrashLoopBackOff
 Inspect pod:
 
 ```bash
-kubectl describe pod -n probes-apking1 <pod-name>
+kubectl describe pod -n probes-040171092 <pod-name>
 ```
 
 Observed state:
@@ -673,7 +673,7 @@ As a result, Kubernetes repeatedly restarted a healthy workload.
 View events:
 
 ```bash
-kubectl get events -n probes-apking1 --sort-by=.lastTimestamp
+kubectl get events -n probes-040171092 --sort-by=.lastTimestamp
 ```
 
 Look for:
@@ -718,7 +718,7 @@ kubectl apply -f manifests/20-deployment.yaml
 Restart workload:
 
 ```bash
-kubectl rollout restart deployment/flaky-apking1 -n probes-apking1
+kubectl rollout restart deployment/flaky-040171092 -n probes-040171092
 ```
 
 ---
@@ -726,7 +726,7 @@ kubectl rollout restart deployment/flaky-apking1 -n probes-apking1
 ## Verify Recovery
 
 ```bash
-kubectl get pods -n probes-apking1
+kubectl get pods -n probes-040171092
 ```
 
 Expected:
@@ -750,7 +750,7 @@ CrashLoopBackOff
 ## Delete Namespace
 
 ```bash
-kubectl delete namespace probes-apking1
+kubectl delete namespace probes-040171092
 ```
 
 Verify:
@@ -762,7 +762,7 @@ kubectl get ns
 Expected:
 
 ```text
-probes-apking1 no longer exists
+probes-040171092 no longer exists
 ```
 
 ---
@@ -770,16 +770,16 @@ probes-apking1 no longer exists
 ## Delete Cluster
 
 ```bash
-kind delete cluster --name probe-student
+kind delete cluster --name probe-040171092
 ```
 
 Expected:
 
 ```text
 Deleted nodes:
-probe-student-control-plane
-probe-student-worker
-probe-student-worker2
+probe-040171092-control-plane
+probe-040171092-worker
+probe-040171092-worker2
 ```
 
 ---

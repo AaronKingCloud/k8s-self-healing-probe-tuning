@@ -17,7 +17,7 @@ kind
 Namespace:
 
 ```text
-probes-apking1
+probes-040171092
 ```
 
 Application:
@@ -114,13 +114,13 @@ kubectl apply -f manifests/90-bad-liveness.yaml
 Monitor pod status:
 
 ```bash
-kubectl get pods -n probes-apking1 -w
+kubectl get pods -n probes-040171092 -w
 ```
 
 Inspect pod details:
 
 ```bash
-kubectl describe pod -n probes-apking1 <pod-name>
+kubectl describe pod -n probes-040171092 <pod-name>
 ```
 
 ---
@@ -130,7 +130,7 @@ kubectl describe pod -n probes-apking1 <pod-name>
 Observed pod:
 
 ```text
-flaky-apking1-f554cb9b-dmhhd
+flaky-040171092-f554cb9b-dmhhd
 ```
 
 Observed restart progression:

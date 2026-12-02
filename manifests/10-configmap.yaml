@@ -4,11 +4,11 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: flaky-config-apking1
-  namespace: probes-apking1
+  name: flaky-config-040171092
+  namespace: probes-040171092
 
 # Define the configuration data for the probes
 data:
   STARTUP_DELAY_SECONDS: "0"
   HEALTHZ_LATENCY_MS: "0"
-  STUDENT_ID: "apking1"
+  STUDENT_ID: "040171092"

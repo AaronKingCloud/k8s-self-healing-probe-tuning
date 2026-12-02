@@ -25,13 +25,13 @@ to return HTTP 500 until the application process restarts.
 Namespace:
 
 ```text
-probes-apking1
+probes-040171092
 ```
 
 Deployment:
 
 ```text
-flaky-apking1
+flaky-040171092
 ```
 
 Replicas:
@@ -47,9 +47,9 @@ Replicas:
 Before fault injection:
 
 ```text
-flaky-apking1-59ff857757-k67mc   1/1 Running   0
-flaky-apking1-59ff857757-q9zgd   1/1 Running   0
-flaky-apking1-59ff857757-r47ds   1/1 Running   0
+flaky-040171092-59ff857757-k67mc   1/1 Running   0
+flaky-040171092-59ff857757-q9zgd   1/1 Running   0
+flaky-040171092-59ff857757-r47ds   1/1 Running   0
 ```
 
 All pods were healthy and reported:
@@ -67,8 +67,8 @@ A direct port-forward connection was established to a specific pod:
 
 ```bash
 kubectl port-forward \
-  -n probes-apking1 \
-  flaky-apking1-59ff857757-k67mc \
+  -n probes-040171092 \
+  flaky-040171092-59ff857757-k67mc \
   18080:8080
 ```
 
@@ -81,7 +81,7 @@ http://localhost:18080/healthz
 Response:
 
 ```text
-ok apking1
+ok 040171092
 ```
 
 Inject fault:
@@ -107,7 +107,7 @@ wedged
 Immediately after fault injection:
 
 ```text
-flaky-apking1-59ff857757-k67mc   0/1 Running   0
+flaky-040171092-59ff857757-k67mc   0/1 Running   0
 ```
 
 The pod became:
@@ -131,7 +131,7 @@ This indicates the readiness probe failed.
 The pod later transitioned to:
 
 ```text
-flaky-apking1-59ff857757-k67mc   0/1 Running   1
+flaky-040171092-59ff857757-k67mc   0/1 Running   1
 ```
 
 The restart count increased from:
@@ -155,7 +155,7 @@ This indicates that the liveness probe restarted the container.
 The pod recovered and returned to:
 
 ```text
-flaky-apking1-59ff857757-k67mc   1/1 Running   1
+flaky-040171092-59ff857757-k67mc   1/1 Running   1
 ```
 
 The restart count remained:

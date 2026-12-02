@@ -17,7 +17,7 @@ kind
 Namespace:
 
 ```text
-probes-apking1
+probes-040171092
 ```
 
 Application:
@@ -102,19 +102,19 @@ kubectl apply -f manifests/10-configmap.yaml
 Restart the Deployment:
 
 ```bash
-kubectl rollout restart deployment/flaky-apking1 -n probes-apking1
+kubectl rollout restart deployment/flaky-040171092 -n probes-040171092
 ```
 
 Monitor pod state:
 
 ```bash
-kubectl get pods -n probes-apking1 -w
+kubectl get pods -n probes-040171092 -w
 ```
 
 Verify environment variables:
 
 ```bash
-kubectl exec -n probes-apking1 <pod-name> -- env | findstr STARTUP
+kubectl exec -n probes-040171092 <pod-name> -- env | findstr STARTUP
 ```
 
 ---

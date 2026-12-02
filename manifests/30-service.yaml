@@ -4,13 +4,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: flaky-svc-apking1
-  namespace: probes-apking1
+  name: flaky-svc-040171092
+  namespace: probes-040171092
 
 # Define the service specification to expose the flaky application
 spec:
   selector:
-    app: flaky-apking1
+    app: flaky-040171092
 
   ports:
   - port: 8080

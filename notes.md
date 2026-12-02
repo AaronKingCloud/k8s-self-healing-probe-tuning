@@ -36,19 +36,19 @@ Observed sequence:
 
 Readiness failure observed first:
 
-flaky-apking1-867778c474-gzqxq   0/1 Running   0
+flaky-040171092-867778c474-gzqxq   0/1 Running   0
 
 The pod remained running but was no longer Ready.
 
 Liveness failure observed second:
 
-flaky-apking1-867778c474-gzqxq   0/1 Running   1
+flaky-040171092-867778c474-gzqxq   0/1 Running   1
 
 Restart count increased.
 
 Recovery observed third:
 
-flaky-apking1-867778c474-gzqxq   1/1 Running   1
+flaky-040171092-867778c474-gzqxq   1/1 Running   1
 
 Container restarted and returned to healthy status.
 
@@ -168,7 +168,7 @@ Changing a ConfigMap file locally does not change the ConfigMap in the cluster.
 Required steps:
 
 1. kubectl apply -f 10-configmap.yaml
-2. kubectl rollout restart deployment/flaky-apking1
+2. kubectl rollout restart deployment/flaky-040171092
 3. Verify new pods received updated values
 
 Environment variables are copied into containers at startup.
@@ -249,4 +249,4 @@ http://localhost:18080/healthz
 
 returned:
 
-ok apking1
+ok 040171092

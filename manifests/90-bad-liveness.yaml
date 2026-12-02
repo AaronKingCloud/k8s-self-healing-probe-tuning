@@ -4,8 +4,8 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: flaky-apking1
-  namespace: probes-apking1
+  name: flaky-040171092
+  namespace: probes-040171092
 
 # Define the deployment specifications
 spec:
@@ -13,12 +13,12 @@ spec:
 
   selector:
     matchLabels:
-      app: flaky-apking1
+      app: flaky-040171092
 
   template:
     metadata:
       labels:
-        app: flaky-apking1
+        app: flaky-040171092
 
     spec:
       containers:
@@ -33,7 +33,7 @@ spec:
 
         envFrom:
         - configMapRef:
-            name: flaky-config-apking1
+            name: flaky-config-040171092
         
         # Define the startup probe for the container 120 seconds to allow for the application to start up properly before considering it failed
         startupProbe:
