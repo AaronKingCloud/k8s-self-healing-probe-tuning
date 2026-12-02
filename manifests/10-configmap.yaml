@@ -9,6 +9,6 @@ metadata:
 
 # Define the configuration data for the probes
 data:
-  STARTUP_DELAY_SECONDS: "90"
+  STARTUP_DELAY_SECONDS: "0"
   HEALTHZ_LATENCY_MS: "0"
   STUDENT_ID: "apking1"

@@ -160,3 +160,93 @@ Conclusion:
 
 startupProbe successfully prevented liveness and readiness from evaluating the application during startup.
 The application completed a 90-second startup with restart count remaining at 0.
+
+## Important Lesson
+
+Changing a ConfigMap file locally does not change the ConfigMap in the cluster.
+
+Required steps:
+
+1. kubectl apply -f 10-configmap.yaml
+2. kubectl rollout restart deployment/flaky-apking1
+3. Verify new pods received updated values
+
+Environment variables are copied into containers at startup.
+Updating the ConfigMap does not change existing container environment variables.
+
+## Anti-Demo Prediction
+
+Configuration:
+
+HEALTHZ_LATENCY_MS=2000
+
+Bad Liveness Probe:
+
+periodSeconds: 1
+timeoutSeconds: 1
+failureThreshold: 1
+
+Prediction:
+
+The application is healthy and will continue functioning.
+
+However /healthz requires approximately 2 seconds to respond.
+
+The liveness probe allows only 1 second before timing out.
+
+Because failureThreshold is 1, a single timeout will trigger a restart.
+
+Expected result:
+
+Pods enter a restart loop and eventually CrashLoopBackOff even though the application itself is healthy.
+
+## Bad Probe Demonstration
+
+Configuration:
+
+HEALTHZ_LATENCY_MS=2000
+
+Probe timeout:
+
+timeoutSeconds=1
+
+Observed:
+
+Startup probe timed out before /healthz responded.
+
+Evidence:
+
+Startup probe failed:
+context deadline exceeded
+
+Container flaky-app failed startup probe, will be restarted
+
+Result:
+
+CrashLoopBackOff
+
+Conclusion:
+
+The application was healthy.
+
+The probe configuration was incorrect.
+
+Kubernetes repeatedly restarted a healthy application because the health check timeout was too aggressive.
+
+Port Forward Troubleshooting
+
+Port 8080 was already occupied by Docker Desktop services.
+
+Port-forwarding was moved to:
+
+localhost:18080
+
+to avoid conflicts.
+
+Verification:
+
+http://localhost:18080/healthz
+
+returned:
+
+ok apking1
