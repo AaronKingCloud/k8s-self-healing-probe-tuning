@@ -25,10 +25,14 @@ student_id = os.getenv(
     "STUDENT_ID"
 )
 
+# Get the hostname of the machine
+hostname = socket.gethostname()
+
 # Print startup message and delay application start
 print(
     f"Starting application with "
-    f"{startup_delay}s startup delay"
+    f"{startup_delay}s startup delay",
+    flush=True
 )
 
 time.sleep(startup_delay)
@@ -57,13 +61,13 @@ def healthz():
     # Return 500 if wedged, otherwise return 200
     if wedged:
         return (
-            f"wedged {student_id}\n",
+            f"wedged {student_id} pod={hostname}\n",
             500
         )
 
     # Return 200 OK if not wedged
     return (
-        f"ok {student_id}\n",
+        f"ok {student_id} pod={hostname}\n",
         200
     )
 
@@ -79,7 +83,9 @@ def wedge():
 
     return jsonify(
         {
-            "status": "wedged"
+            "status": "wedged",
+            "student_id": student_id,
+            "hostname": hostname
         }
     )
 
