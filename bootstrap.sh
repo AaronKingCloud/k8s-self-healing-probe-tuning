@@ -22,14 +22,6 @@ kind create cluster --name probe-040171092 --config kind-config.yaml
 # Confirm cluster creation.
 echo "Cluster created successfully."
 
-# Load the locally-built Docker image into all kind nodes.
-# This avoids requiring Docker Hub for deployment.
-echo "Loading Docker image into kind cluster..."
-kind load docker-image flaky-app:v1 --name probe-040171092
-
-# Confirm image loading.
-echo "Docker image loaded."
-
 # Create the project namespace.
 # All project resources are deployed into this namespace.
 echo "Creating namespace..."
@@ -58,7 +50,7 @@ kubectl apply -f manifests/40-curl-040171092.yaml
 # Wait for the Deployment rollout to complete.
 # This confirms that the application becomes available successfully.
 echo "Waiting for Deployment rollout..."
-kubectl rollout status deployment/flaky-040171092 -n probes-040171092
+kubectl rollout status deployment/flaky-040171092 -n probes-040171092 --timeout=600s
 
 # Wait for the curl pod to become Ready.
 echo "Waiting for curl pod..."

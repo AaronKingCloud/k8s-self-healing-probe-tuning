@@ -24,9 +24,7 @@ spec:
       containers:
       - name: flaky-app
   
-        image: flaky-app:v1
-
-        imagePullPolicy: Never
+        image: aaronkingtech/flaky-040171092:v1
 
         ports:
         - containerPort: 8080
