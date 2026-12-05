@@ -1,871 +1,212 @@
-# Project 15 Runbook
-## CLO835 - Self-Healing and Probe Tuning
-### Aaron King (040171092)
+# Runbook - Project 15: Self-healing and probe tuning
+### Aaron King - 040171092
 
----
+All commands run on the EC2 host, from the repository root, in a bash terminal.
 
-# Purpose
-
-This runbook documents the procedures used to deploy, validate, troubleshoot, and recover the Project 15 Kubernetes environment.
-
-The objective is to demonstrate:
-
-- Startup probe behavior
-- Readiness probe behavior
-- Liveness probe behavior
-- Self-healing through container restarts
-- CrashLoopBackOff caused by probe misconfiguration
-- Evidence-based troubleshooting using Kubernetes events
-
----
-
-# Environment
-
-Cluster:
-
-```text
-kind
-```
-
-Namespace:
-
-```text
-probes-040171092
-```
-
-Application:
-
-```text
-flaky-app:v1
-```
-
-Primary health endpoint:
-
-```text
-/healthz
-```
-
-Failure injection endpoint:
-
-```text
-/wedge
-```
-
----
-
-# Prerequisites
-
-The following software must be installed and working before beginning deployment.
-
-## Required Software
-
-Docker:
+## 0. Set variables (once per terminal)
 
 ```bash
-docker --version
-```
-
-kubectl:
-
-```bash
-kubectl version --client
-```
-
-kind:
-
-```bash
-kind version
-```
-
-Git:
-
-```bash
-git --version
-```
-
-Python:
-
-```bash
-python --version
-```
-
-Expected:
-
-```text
-Docker installed
-kubectl installed
-kind installed
-Git installed
-Python 3.12+
+NS=probes-040171092
+DEP=flaky-040171092
+SVC=flaky-svc-040171092
+CURL=curl-040171092
 ```
 
 ---
 
-## Verify Docker
-
-Run:
+## 1. Bootstrap from a clean host
 
 ```bash
-docker run hello-world
+./bootstrap.sh
+kubectl get pods -n $NS -w
 ```
 
-Expected:
+Expected: 3 pods `flaky-040171092-...` reach `1/1 Running` with 0 restarts, plus `curl-040171092` Running. Press Ctrl+C to stop watching.
 
-```text
-Hello from Docker!
-```
+> Say: "The Bootstrap creates a 3-node kind cluster, applies the manifests in order, and waits for the rollout. From this, I expect 3 flaky pods to reach 1/1 Ready with 0 restarts, plus the curl pod is Running, all within 15 minutes."
 
 ---
 
-## Build Application Image
+## 2. Prove readiness gates traffic
 
-From the app directory:
+### 2a. Start the curl loop (terminal 2, leave running)
 
 ```bash
-cd app
-
-docker build -t flaky-app:v1 .
+kubectl exec -n $NS $CURL -- sh -c 'while true; do curl -s -m 2 http://flaky-svc-040171092:8080/ || echo "REQUEST FAILED"; sleep 1; done'
 ```
 
-Verify:
+Expected: `hello from 040171092 pod=<name>` every second, with the pod name rotating.
+
+### 2b. Watch the Service endpoints (terminal 3, leave running)
 
 ```bash
-docker images
+kubectl get endpoints $SVC -n $NS -w
 ```
 
-Expected:
+Expected: 3 pod IPs on port 8080. (kubectl may print a deprecation warning for Endpoints; it still works.)
 
-```text
-flaky-app:v1
-```
-
----
-
-# Cluster Creation
-
-## Create Cluster
-
-From repository root:
+Detailed view showing each endpoint's ready condition:
 
 ```bash
-kind create cluster \
-  --name probe-040171092 \
-  --config kind-config.yaml
+kubectl get endpointslices -n $NS -l kubernetes.io/service-name=$SVC -o yaml | grep -E "addresses|- 10\.|ready:"
 ```
 
-Verify:
+### 2c. Path 1 - wedge a pod (see procedure 3)
+
+Expected: the wedged pod's IP disappears from the endpoints after ~10 s (readiness 2 × 5 s), liveness restarts it at ~30 s (3 × 10 s), and the IP comes back once it is Ready. The curl loop never prints REQUEST FAILED.
+
+> Say: "When I wedge this pod, its /heathz starts returning 500. After 10 seconds, readiness failes twice (2 x 5), so its IP drops off the endpoints, and the Service stops sending it traffic. Liveness keeps failing and restarts the container after about 30 seconds (3 x 10). Once it's Ready again, the IP comes back. Traffic was removed for 20s before the kill, so the curl loop shouldn't print REQUEST FAILED."
+
+### 2d. Path 2 - raise HEALTHZ_LATENCY_MS to 2000
 
 ```bash
-kubectl get nodes
+kubectl create configmap flaky-config-040171092 -n $NS \
+  --from-literal=STARTUP_DELAY_SECONDS=0 \
+  --from-literal=HEALTHZ_LATENCY_MS=2000 \
+  --from-literal=STUDENT_ID=040171092 \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl rollout restart deployment/$DEP -n $NS
+kubectl get pods -n $NS -w
 ```
 
-Expected:
+Expected: new pods stay `0/1 Running` with 0 restarts (readiness fails, 2 s > 1 s; liveness passes, 2 s < 3 s). The rollout stalls, and the old pods keep serving. Reset with procedure 7.
 
-```text
-probe-040171092-control-plane
-probe-040171092-worker
-probe-040171092-worker2
-```
-
-All nodes should report:
-
-```text
-Ready
-```
+> Say: "Now /healthz takes 2s. Readiness has a 1s timeout, so it will fail every time, and the new pods neber get to become Ready or start recieving traffic. Liveness and startup have a 3s timeout, so they pass, and nothing gets restarted. I expect the new pods to be 0/1 Running with 0 restarts indefiitely. Never Ready, but never killed. Unlike with the wedge, this won't heal itself, the slowness isn't something a restart can fix."
 
 ---
 
-## Load Docker Image
+## 3. Wedge a pod and watch liveness restart it
+
+### 3a. Pick one pod and find its IP
 
 ```bash
-kind load docker-image flaky-app:v1 --name probe-040171092
+POD=$(kubectl get pods -n $NS -l app=$DEP -o jsonpath='{.items[0].metadata.name}')
+IP=$(kubectl get pod $POD -n $NS -o jsonpath='{.status.podIP}')
+echo "$POD $IP"
 ```
 
-Expected:
-
-```text
-Image loaded successfully onto all nodes
-```
-
----
-
-# Application Deployment
-
-Apply manifests in order:
+### 3b. Watch pods (terminal 4, leave running)
 
 ```bash
-kubectl apply -f manifests/00-namespace.yaml
-
-kubectl apply -f manifests/10-configmap.yaml
-
-kubectl apply -f manifests/20-service.yaml
-
-kubectl apply -f manifests/30-deployment.yaml
-
-kubectl apply -f manifests/40-curl-040171092.yaml
+kubectl get pods -n $NS -w
 ```
 
-Verify deployment:
+### 3c. Wedge it
 
 ```bash
-kubectl get all -n probes-040171092
+kubectl exec -n $NS $CURL -- curl -s -X POST http://$IP:8080/wedge
 ```
 
-Expected:
+Expected: JSON with `"status":"wedged"`, your ID and the pod name. The pod goes `0/1` after ~10 s, and its RESTARTS goes from 0 to 1 at ~30 s, then `1/1` again.
 
-```text
-Deployment exists
-Service exists
-3 application pods running
-1 curl pod running
-```
-
----
-
-# Verify Service Connectivity
-
-Execute curl from inside the cluster:
+### 3d. Prove it from events and the restart count
 
 ```bash
-kubectl exec -n probes-040171092 curl-040171092 -- curl http://flaky-svc-040171092:8080/
+kubectl describe pod $POD -n $NS | tail -15
+kubectl get pod $POD -n $NS -o jsonpath='{.status.containerStatuses[0].restartCount}{"\n"}'
 ```
 
-Expected:
+Expected events: `Readiness probe failed: HTTP probe failed with statuscode: 500`, `Liveness probe failed: HTTP probe failed with statuscode: 500`, `Container flaky-app failed liveness probe, will be restarted`. Restart count: `1`.
 
-```text
-hello from 040171092 pod=<pod-name>
-```
-
-Example:
-
-```text
-hello from 040171092 pod=flaky-040171092-74f7ffdf69-74ngw
-```
-
-This confirms:
-
-- Kubernetes DNS resolution
-- Service routing
-- Pod-to-pod communication
-- Deployment functionality
+> Say: "Wedging one specific pod through its IP, so you will know which one breaks, it should go to 0/1 at about 10s when readiness gives up, then at 30s liveness kills the container and RESTARTS goes from 0 to 1. The wedge only lives in the memory, so the restarted container comes up healthy and returns to 1/1. So, I expect Readiness probe failed and Liveness probe failed with code 500, then the failed liveness probe will be restarted."
 
 ---
 
-# Readiness Probe Demonstration
-
-## Configuration
-
-```yaml
-readinessProbe:
-  httpGet:
-    path: /healthz
-    port: 8080
-  periodSeconds: 5
-  failureThreshold: 2
-```
-
----
-
-## Verify Probe
+## 4. Change the startup delay
 
 ```bash
-kubectl describe deployment flaky-040171092 -n probes-040171092
+kubectl create configmap flaky-config-040171092 -n $NS \
+  --from-literal=STARTUP_DELAY_SECONDS=90 \
+  --from-literal=HEALTHZ_LATENCY_MS=0 \
+  --from-literal=STUDENT_ID=040171092 \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl rollout restart deployment/$DEP -n $NS
+kubectl get pods -n $NS -w
 ```
 
-Expected:
-
-```text
-Readiness:
-http-get /healthz
-```
-
----
-
-## Purpose
-
-The readiness probe determines whether a pod should receive traffic.
-
-When readiness fails:
-
-```text
-Pod remains running.
-Pod is removed from Service endpoints.
-Container is NOT restarted.
-```
-
----
-
-# Liveness Probe Demonstration
-
-## Configuration
-
-```yaml
-livenessProbe:
-  httpGet:
-    path: /healthz
-    port: 8080
-  periodSeconds: 10
-  timeoutSeconds: 3
-  failureThreshold: 3
-```
-
----
-
-## Port Forward
-
-Identify a pod:
+In another terminal:
 
 ```bash
-kubectl get pods -n probes-040171092
+kubectl rollout status deployment/$DEP -n $NS --timeout=600s
 ```
 
-Forward traffic:
+Expected: each new pod stays `0/1 Running`, 0 restarts, for ~90 s, then `1/1`. Old pods keep serving until the new ones are Ready. `kubectl logs <new-pod> -n $NS` shows `Starting application with 90s startup delay`.
+
+Always include all three keys, including STUDENT_ID. `kubectl apply` replaces the whole ConfigMap, so a missing key is deleted.
+
+> Say: "I'm setting the STARTUP_DELAY_SECONDS to 90, a ConfigMap is only read into environment variables when a container starts, so I need a rollout to restart for the pods to update. The startup budget is 150s, since 90s fits, I expect each new pod to sit at 0/1 Running with 0 restarts for about 90s, the become Ready. Liveness and readiness are held back until startup succeeds, and the old pods keep serviing the whole time."
+
+---
+
+## 5. Compute time-to-kill
+
+Formula: Time-to-kill ≈ initialDelaySeconds + failureThreshold x periodSeconds | Failures must be consecutive, a successful check resets count to 0 | For the startup probe, same fomula gives the boot budget, so the app must start answering before it runs out, or startup will kill the container
+
+Worked example: Liveness: initialDelaySeconds 0, periodSeconds 10, failureThreshold 3 | 0 + 3 x 10 = 30s from wedge to restart
+
+How timeoutSeconds interacts with a slow endpoint: Each check waits at most timeoutSeconds for reply, slower replies count as failures, even though the app is healthy | If /healthz latency is longer than probe's timeout, the probe fails every single check, and its time-to-kill becomes the formula above, ending in a restart from startup or liveness, or no traffic from readiness | latency 2000ms vs readiness 1s fails, unlike startup and liveness 3s which would pass, so that gives never Ready, never killed | A slow-but-passing endpoint doesn't change the time-to-kill, it only matters once latency goes over the timeout
+
+---
+
+## 6. Run the anti-demo
+
+### 6a. Prove the app is healthy with a 15 s boot on the good spec
 
 ```bash
-kubectl port-forward -n probes-040171092 <pod-name> 8080:8080
+kubectl create configmap flaky-config-040171092 -n $NS \
+  --from-literal=STARTUP_DELAY_SECONDS=15 \
+  --from-literal=HEALTHZ_LATENCY_MS=0 \
+  --from-literal=STUDENT_ID=040171092 \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl rollout restart deployment/$DEP -n $NS
+kubectl rollout status deployment/$DEP -n $NS --timeout=300s
+kubectl get pods -n $NS
 ```
 
-Example:
+Expected: 3/3 Ready, 0 restarts.
 
-```bash
-kubectl port-forward -n probes-040171092 flaky-040171092-867778c474-gzqxq 8080:8080
-```
-
----
-
-## Wedge Application
-
-Open a second terminal:
-
-```powershell
-Invoke-RestMethod `
-  -Uri http://localhost:8080/wedge `
-  -Method POST
-```
-
-Expected:
-
-```json
-{
-  "status": "wedged"
-}
-```
-
----
-
-## Monitor Recovery
-
-```bash
-kubectl get pods -n probes-040171092 -w
-```
-
-Observed sequence:
-
-```text
-1/1 Running
-```
-
-↓
-
-```text
-0/1 Running
-```
-
-↓
-
-```text
-Restart Count = 1
-```
-
-↓
-
-```text
-1/1 Running
-```
-
----
-
-## Conclusion
-
-Readiness failed first and removed the pod from traffic.
-
-Liveness failed afterward and restarted the container.
-
-Because wedge state was stored only in memory, restarting the container cleared the fault.
-
----
-
-# Startup Probe Demonstration
-
-## Configuration
-
-```yaml
-startupProbe:
-  httpGet:
-    path: /healthz
-    port: 8080
-  periodSeconds: 5
-  failureThreshold: 24
-```
-
----
-
-## Startup Probe Arithmetic
-
-Allowed startup time:
-
-```text
-24 failures × 5 seconds
-=
-120 seconds
-```
-
----
-
-## Configure Slow Startup
-
-Update ConfigMap:
-
-```yaml
-STARTUP_DELAY_SECONDS: "90"
-HEALTHZ_LATENCY_MS: "0"
-```
-
-Apply:
-
-```bash
-kubectl apply -f manifests/10-configmap.yaml
-```
-
-Restart deployment:
-
-```bash
-kubectl rollout restart deployment/flaky-040171092 -n probes-040171092
-```
-
-Verify environment variable:
-
-```bash
-kubectl exec -n probes-040171092 <pod-name> -- env | findstr STARTUP
-```
-
-Expected:
-
-```text
-STARTUP_DELAY_SECONDS=90
-```
-
----
-
-## Prediction
-
-Application startup time:
-
-```text
-90 seconds
-```
-
-Maximum startup allowance:
-
-```text
-120 seconds
-```
-
-Expected result:
-
-```text
-Pod remains 0/1 Running
-Restart count remains 0
-Pod reaches 1/1 Running after startup
-```
-
----
-
-## Verification
-
-Monitor:
-
-```bash
-kubectl get pods -n probes-040171092 -w
-```
-
-Observed:
-
-```text
-0/1 Running   0
-```
-
-↓
-
-```text
-1/1 Running   0
-```
-
-No startup-phase restarts occurred.
-
----
-
-## Conclusion
-
-The startup probe successfully protected the application during initialization and prevented liveness from restarting the container.
-
----
-
-# Probe Misconfiguration Demonstration
-
-## Objective
-
-Demonstrate that incorrect probe settings can repeatedly restart a healthy application.
-
----
-
-## Configure Slow Health Check
-
-Update ConfigMap:
-
-```yaml
-STARTUP_DELAY_SECONDS: "0"
-HEALTHZ_LATENCY_MS: "2000"
-```
-
-Apply:
-
-```bash
-kubectl apply -f manifests/10-configmap.yaml
-```
-
----
-
-## Apply Misconfigured Deployment
+### 6b. Apply the bad liveness probe (same ConfigMap)
 
 ```bash
 kubectl apply -f manifests/90-bad-liveness.yaml
+kubectl get pods -n $NS -w
 ```
 
-Misconfigured probe:
+Expected: a new pod's RESTARTS keeps climbing and its STATUS shows `CrashLoopBackOff`. The rolling update only replaces old pods once a new one is Ready, so the old pods keep serving and the curl loop keeps working.
 
-```yaml
-livenessProbe:
-  httpGet:
-    path: /healthz
-    port: 8080
-
-  periodSeconds: 1
-  timeoutSeconds: 1
-  failureThreshold: 1
-```
-
----
-
-## Prediction
-
-Health endpoint latency:
-
-```text
-Approximately 2000 ms
-```
-
-Probe timeout:
-
-```text
-1000 ms
-```
-
-Expected:
-
-```text
-Probe timeout
-↓
-Container restart
-↓
-Increasing restart count
-↓
-CrashLoopBackOff
-```
-
----
-
-## Observe Failure
+### 6c. Read the cause from events
 
 ```bash
-kubectl get pods -n probes-040171092 -w
+BAD=$(kubectl get pods -n $NS -l app=$DEP --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[-1:].metadata.name}')
+kubectl describe pod $BAD -n $NS | tail -15
+kubectl get events -n $NS --sort-by=.lastTimestamp | tail -20
 ```
 
-Observed:
+Expected: `Liveness probe failed: ... connection refused`, `Container flaky-app failed liveness probe, will be restarted`, `Back-off restarting failed container`.
 
-```text
-Restart Count: 1
+> Say First: "Before the anti-demo, the app is healthy. With a 15s boot on the good spec, the startup probe covers easily, so it should be 3/3 Ready with no restarts."
 
-Restart Count: 2
+> Say Second: " Now applying the bad manifest, with the same app and ConfigMap, only the pobe changes. There's no startup probe, and livenees checks every second with a 1s timeout and will give up after 1 failure. The app is sleeping for 15s, so the first check gets connection regused and the container is killed after about a second. Each restart sleeps again and gets killed again, so I expect the restart count to keep climbing and the pod to show CrashLoopBackOff. The old pods stay, because a rolling update only removes them once a new pod is Ready."
 
-Restart Count: 3
-
-...
-
-Restart Count: 14
-
-CrashLoopBackOff
-```
-
+> Say Third: The app itself isn't broken, so the events should blame the probe. I'm looking for a 'Liveness probe failed... connection regused', then 'Container flaky-app failed liveness probe, which will be restarted', then 'Back-off restarting failed container', which is the CrashLoopBackOff."
 ---
 
-# CrashLoopBackOff Diagnosis
-
-Inspect pod:
+## 7. Recover
 
 ```bash
-kubectl describe pod -n probes-040171092 <pod-name>
-```
-
-Observed state:
-
-```text
-CrashLoopBackOff
-```
-
-Observed events:
-
-```text
-Startup probe failed:
-context deadline exceeded
-(Client.Timeout exceeded while awaiting headers)
-```
-
-```text
-Container flaky-app failed startup probe,
-will be restarted
-```
-
-```text
-Back-off restarting failed container
-```
-
----
-
-## Root Cause Analysis
-
-The application remained healthy.
-
-The probe definition was inappropriate for application behavior.
-
-The application required:
-
-```text
-~2 seconds
-```
-
-to respond.
-
-The probe allowed:
-
-```text
-1 second
-```
-
-before timing out.
-
-As a result, Kubernetes repeatedly restarted a healthy workload.
-
----
-
-# Event Analysis
-
-View events:
-
-```bash
-kubectl get events -n probes-040171092 --sort-by=.lastTimestamp
-```
-
-Look for:
-
-```text
-Unhealthy
-Killing
-BackOff
-```
-
-These events identify why Kubernetes restarted the pod.
-
----
-
-# Recovery Procedure
-
-## Restore ConfigMap
-
-Edit ConfigMap:
-
-```yaml
-STARTUP_DELAY_SECONDS: "0"
-HEALTHZ_LATENCY_MS: "0"
-```
-
-Apply:
-
-```bash
-kubectl apply -f manifests/10-configmap.yaml
-```
-
----
-
-## Restore Good Deployment
-
-Apply standard deployment:
-
-```bash
+kubectl create configmap flaky-config-040171092 -n $NS \
+  --from-literal=STARTUP_DELAY_SECONDS=0 \
+  --from-literal=HEALTHZ_LATENCY_MS=0 \
+  --from-literal=STUDENT_ID=040171092 \
+  --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -f manifests/30-deployment.yaml
+kubectl rollout restart deployment/$DEP -n $NS
+kubectl rollout status deployment/$DEP -n $NS --timeout=300s
+kubectl get pods -n $NS
 ```
 
-Restart workload:
+Expected: 3/3 `1/1 Running`, no pod in CrashLoopBackOff.
 
-```bash
-kubectl rollout restart deployment/flaky-040171092 -n probes-040171092
-```
+Rule of thumb for liveness: 
 
----
-
-## Verify Recovery
-
-```bash
-kubectl get pods -n probes-040171092
-```
-
-Expected:
-
-```text
-1/1 Running
-1/1 Running
-1/1 Running
-```
-
-No pod should remain in:
-
-```text
-CrashLoopBackOff
-```
-
----
-
-# Cleanup Procedure
-
-## Delete Namespace
-
-```bash
-kubectl delete namespace probes-040171092
-```
-
-Verify:
-
-```bash
-kubectl get ns
-```
-
-Expected:
-
-```text
-probes-040171092 no longer exists
-```
-
----
-
-## Delete Cluster
-
-```bash
-kind delete cluster --name probe-040171092
-```
-
-Expected:
-
-```text
-Deleted nodes:
-probe-040171092-control-plane
-probe-040171092-worker
-probe-040171092-worker2
-```
-
----
-
-## Remove Docker Image (Optional)
-
-```bash
-docker rmi flaky-app:v1
-```
-
-Verify:
-
-```bash
-docker images
-```
-
-Expected:
-
-```text
-flaky-app:v1 no longer present
-```
-
----
-
-# Key Lessons Learned
-
-## Readiness Probe
-
-```text
-Controls traffic routing.
-Does not restart containers.
-```
-
----
-
-## Liveness Probe
-
-```text
-Restarts unhealthy containers.
-```
-
----
-
-## Startup Probe
-
-```text
-Protects slow-starting applications.
-Disables readiness and liveness evaluation until startup succeeds.
-```
-
----
-
-## Probe Misconfiguration
-
-```text
-CrashLoopBackOff does not necessarily indicate application failure.
-
-Healthy applications can enter CrashLoopBackOff due to incorrect probe settings.
-```
-
----
-
-## ConfigMap Updates
-
-Updating a ConfigMap alone does not modify environment variables inside existing containers.
-
-Required process:
-
-```text
-1. Apply ConfigMap
-2. Restart Deployment
-3. Verify recreated Pods
-```
-
----
-
-# Assumptions and Limitations
-
-- Testing was performed using a local kind Kubernetes cluster.
-- Health evaluation used HTTP probes targeting `/healthz`.
-- Fault injection was performed using the `/wedge` endpoint.
-- Demonstrations were validated using Kubernetes-native startup, readiness, and liveness probes.
-- Application image used throughout testing was:
-
-```text
-flaky-app:v1
-```
-
-This runbook reflects the deployment procedures, validation steps, troubleshooting methods, and recovery actions successfully demonstrated during Project 15 testing.
+> Say: "Resetting the ConfigMap to 0 and re-applying the good Deployment. The startup probe is back and liveness returns to 3 x 10, so I expect a normal rollout to 3/3 Ready with 0 restarts on the new pods."
