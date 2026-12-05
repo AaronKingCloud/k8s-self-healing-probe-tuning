@@ -32,14 +32,8 @@ spec:
         envFrom:
         - configMapRef:
             name: flaky-config-040171092
-        
-        # Define the startup probe for the container 120 seconds to allow for the application to start up properly before considering it failed
-        startupProbe:
-          httpGet:
-            path: /healthz
-            port: 8080
-          periodSeconds: 5
-          failureThreshold: 24
+
+        # Bad: startup probe removed - so nothing holds liveness probe back while the app boots up    
           
         # Define the readiness and liveness probes for the container
         readinessProbe:
@@ -47,6 +41,7 @@ spec:
             path: /healthz
             port: 8080
           periodSeconds: 5
+          timeoutSeconds: 1
           failureThreshold: 2
 
         # Define the liveness probe for the container
