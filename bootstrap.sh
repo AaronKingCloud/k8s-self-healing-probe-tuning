@@ -63,7 +63,7 @@ kubectl wait \
 # Display application pod status.
 echo ""
 echo "=== Pods ==="
-kubectl get pods -n probes-040171092
+kubectl get pods -n probes-040171092 -o wide
 
 # Display service information.
 echo ""
