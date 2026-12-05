@@ -32,15 +32,15 @@ kubectl apply -f manifests/00-namespace.yaml
 echo "Creating ConfigMap..."
 kubectl apply -f manifests/10-configmap.yaml
 
-# Create the Deployment.
-# The Deployment maintains three application replicas.
-echo "Creating Deployment..."
-kubectl apply -f manifests/20-deployment.yaml
-
 # Create the ClusterIP Service.
 # The Service provides stable service discovery and load balancing.
 echo "Creating Service..."
-kubectl apply -f manifests/30-service.yaml
+kubectl apply -f manifests/20-service.yaml
+
+# Create the Deployment.
+# The Deployment maintains three application replicas.
+echo "Creating Deployment..."
+kubectl apply -f manifests/30-deployment.yaml
 
 # Create the curl pod.
 # The curl pod is used for in-cluster connectivity testing.

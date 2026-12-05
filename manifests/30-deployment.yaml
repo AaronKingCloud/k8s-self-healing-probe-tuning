@@ -33,20 +33,24 @@ spec:
         - configMapRef:
             name: flaky-config-040171092
         
-        # Define the startup probe for the container 120 seconds to allow for the application to start up properly before considering it failed
+        # Define the startup probe for the container 150 seconds to allow for the application to start up properly before considering it failed
+        # Formula for startup probe: periodSeconds * failureThreshold = 5 * 30 = 150 seconds
         startupProbe:
           httpGet:
             path: /healthz
             port: 8080
           periodSeconds: 5
-          failureThreshold: 24
+          timeoutSeconds: 3
+          failureThreshold: 30
           
         # Define the readiness and liveness probes for the container
+        # Slow /healthz between 1 and 3s makes the Pod unready without liveness killing it
         readinessProbe:
           httpGet:
             path: /healthz
             port: 8080
           periodSeconds: 5
+          timeoutSeconds: 1
           failureThreshold: 2
 
         # Define the liveness probe for the container

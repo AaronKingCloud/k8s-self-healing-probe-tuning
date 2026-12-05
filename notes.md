@@ -233,7 +233,7 @@ The probe configuration was incorrect.
 
 Kubernetes repeatedly restarted a healthy application because the health check timeout was too aggressive.
 
-Port Forward Troubleshooting
+## Port Forward Troubleshooting
 
 Port 8080 was already occupied by Docker Desktop services.
 

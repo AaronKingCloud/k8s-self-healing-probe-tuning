@@ -198,9 +198,9 @@ kubectl apply -f manifests/00-namespace.yaml
 
 kubectl apply -f manifests/10-configmap.yaml
 
-kubectl apply -f manifests/20-deployment.yaml
+kubectl apply -f manifests/20-service.yaml
 
-kubectl apply -f manifests/30-service.yaml
+kubectl apply -f manifests/30-deployment.yaml
 
 kubectl apply -f manifests/40-curl-040171092.yaml
 ```
@@ -712,7 +712,7 @@ kubectl apply -f manifests/10-configmap.yaml
 Apply standard deployment:
 
 ```bash
-kubectl apply -f manifests/20-deployment.yaml
+kubectl apply -f manifests/30-deployment.yaml
 ```
 
 Restart workload:
