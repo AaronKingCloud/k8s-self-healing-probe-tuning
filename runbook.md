@@ -1,7 +1,52 @@
 # Runbook - Project 15: Self-healing and probe tuning
 ### Aaron King - 040171092
 
-All commands run on the EC2 host, from the repository root, in a bash terminal.
+Host setup runs on your own machine (anything with Terraform, AWS credentials and SSH). Everything from procedure 0 on runs on the EC2 host, from the repository root, in a bash terminal.
+
+## Host setup (once per Learner Lab session)
+
+### Prerequisites (your own machine)
+
+- Terraform, git and an SSH client installed
+- Learner Lab started; AWS credentials from **AWS Details > AWS CLI** pasted into `~/.aws/credentials`
+- An EC2 key pair in **us-east-1** (EC2 > Key Pairs), with the `.pem` downloaded and locked down: `chmod 400 <your-key.pem>`
+
+### Create the EC2 host with Terraform from this repo
+
+```bash
+git clone https://github.com/AaronKingCloud/k8s-self-healing-probe-tuning.git
+cd k8s-self-healing-probe-tuning/infra
+terraform init
+terraform apply          # enter the key pair name, then yes
+terraform output         # note public_ip
+ssh -i <your-key.pem> ubuntu@<public_ip>
+```
+
+`infra/` (adapted from the CLO835 Week03 Terraform) builds one m5.large Ubuntu 26.04 host. Its user data (`infra/host-init.sh`) installs Docker Engine, kubectl and kind, adds ubuntu to the docker group, and raises the inotify limits for a 3-node kind cluster.
+
+### On the EC2 host: wait for setup, then verify the tools
+
+```bash
+cloud-init status --wait     # blocks until host-init.sh finishes; expect "status: done"
+docker version
+kind version
+kubectl version --client
+sysctl fs.inotify.max_user_watches fs.inotify.max_user_instances   # expect 524288 and 512
+```
+
+### Get the project on the host
+
+```bash
+git clone https://github.com/AaronKingCloud/k8s-self-healing-probe-tuning.git
+cd k8s-self-healing-probe-tuning
+```
+
+### Tear down (end of session, on your own machine)
+
+```bash
+cd k8s-self-healing-probe-tuning/infra
+terraform destroy        # enter the key pair name, then yes
+```
 
 ## 0. Set variables (once per terminal)
 
