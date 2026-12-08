@@ -100,7 +100,7 @@ kubectl get endpointslices -n $NS -l kubernetes.io/service-name=$SVC -o yaml | g
 
 Expected: the wedged pod's IP disappears from the endpoints after ~10 s (readiness 2 × 5 s), liveness restarts it at ~30 s (3 × 10 s), and the IP comes back once it is Ready. The curl loop never prints REQUEST FAILED.
 
-> Say: "When I wedge this pod, its /heathz starts returning 500. After 10 seconds, readiness failes twice (2 x 5), so its IP drops off the endpoints, and the Service stops sending it traffic. Liveness keeps failing and restarts the container after about 30 seconds (3 x 10). Once it's Ready again, the IP comes back. Traffic was removed for 20s before the kill, so the curl loop shouldn't print REQUEST FAILED."
+> Say: "When I wedge this pod, its /healthz starts returning 500. After 10 seconds, readiness fails twice (2 x 5), so its IP drops off the endpoints, and the Service stops sending it traffic. Liveness keeps failing and restarts the container after about 30 seconds (3 x 10). Once it's Ready again, the IP comes back. Traffic was removed for 20s before the kill, so the curl loop shouldn't print REQUEST FAILED."
 
 ### 2d. Path 2 - raise HEALTHZ_LATENCY_MS to 2000
 
@@ -116,7 +116,7 @@ kubectl get pods -n $NS -w
 
 Expected: new pods stay `0/1 Running` with 0 restarts (readiness fails, 2 s > 1 s; liveness passes, 2 s < 3 s). The rollout stalls, and the old pods keep serving. Reset with procedure 7.
 
-> Say: "Now /healthz takes 2s. Readiness has a 1s timeout, so it will fail every time, and the new pods neber get to become Ready or start recieving traffic. Liveness and startup have a 3s timeout, so they pass, and nothing gets restarted. I expect the new pods to be 0/1 Running with 0 restarts indefiitely. Never Ready, but never killed. Unlike with the wedge, this won't heal itself, the slowness isn't something a restart can fix."
+> Say: "Now /healthz takes 2s. Readiness has a 1s timeout, so it will fail every time, and the new pods never get to become Ready or start receiving traffic. Liveness and startup have a 3s timeout, so they pass, and nothing gets restarted. I expect the new pods to be 0/1 Running with 0 restarts indefitely. Never Ready, but never killed. Unlike with the wedge, this won't heal itself, the slowness isn't something a restart can fix."
 
 ---
 
@@ -179,13 +179,13 @@ Expected: each new pod stays `0/1 Running`, 0 restarts, for ~90 s, then `1/1`. O
 
 Always include all three keys, including STUDENT_ID. `kubectl apply` replaces the whole ConfigMap, so a missing key is deleted.
 
-> Say: "I'm setting the STARTUP_DELAY_SECONDS to 90, a ConfigMap is only read into environment variables when a container starts, so I need a rollout to restart for the pods to update. The startup budget is 150s, since 90s fits, I expect each new pod to sit at 0/1 Running with 0 restarts for about 90s, the become Ready. Liveness and readiness are held back until startup succeeds, and the old pods keep serviing the whole time."
+> Say: "I'm setting the STARTUP_DELAY_SECONDS to 90, a ConfigMap is only read into environment variables when a container starts, so I need a rollout restart for the pods to update. The startup budget is 150s, since 90s fits, I expect each new pod to sit at 0/1 Running with 0 restarts for about 90s, then become Ready. Liveness and readiness are held back until startup succeeds, and the old pods keep serving the whole time."
 
 ---
 
 ## 5. Compute time-to-kill
 
-Formula: Time-to-kill ≈ initialDelaySeconds + failureThreshold x periodSeconds | Failures must be consecutive, a successful check resets count to 0 | For the startup probe, same fomula gives the boot budget, so the app must start answering before it runs out, or startup will kill the container
+Formula: Time-to-kill ≈ initialDelaySeconds + failureThreshold x periodSeconds | Failures must be consecutive, a successful check resets count to 0 | For the startup probe, same formula gives the boot budget, so the app must start answering before it runs out, or startup will kill the container
 
 Worked example: Liveness: initialDelaySeconds 0, periodSeconds 10, failureThreshold 3 | 0 + 3 x 10 = 30s from wedge to restart
 
@@ -231,9 +231,10 @@ Expected: `Liveness probe failed: ... connection refused`, `Container flaky-app 
 
 > Say First: "Before the anti-demo, the app is healthy. With a 15s boot on the good spec, the startup probe covers easily, so it should be 3/3 Ready with no restarts."
 
-> Say Second: " Now applying the bad manifest, with the same app and ConfigMap, only the pobe changes. There's no startup probe, and livenees checks every second with a 1s timeout and will give up after 1 failure. The app is sleeping for 15s, so the first check gets connection regused and the container is killed after about a second. Each restart sleeps again and gets killed again, so I expect the restart count to keep climbing and the pod to show CrashLoopBackOff. The old pods stay, because a rolling update only removes them once a new pod is Ready."
+> Say Second: "Now applying the bad manifest, with the same app and ConfigMap, only the probe changes. There's no startup probe, and liveness checks every second with a 1s timeout and will give up after 1 failure. The app is sleeping for 15s, so the first check gets connection refused and the container is killed after about a second. Each restart sleeps again and gets killed again, so I expect the restart count to keep climbing and the pod to show CrashLoopBackOff. The old pods stay, because a rolling update only removes them once a new pod is Ready."
 
-> Say Third: The app itself isn't broken, so the events should blame the probe. I'm looking for a 'Liveness probe failed... connection regused', then 'Container flaky-app failed liveness probe, which will be restarted', then 'Back-off restarting failed container', which is the CrashLoopBackOff."
+> Say Third: "The app itself isn't broken, so the events should blame the probe. I'm looking for a 'Liveness probe failed... connection refused', then 'Container flaky-app failed liveness probe, will be restarted', then 'Back-off restarting failed container', which is the CrashLoopBackOff."
+
 ---
 
 ## 7. Recover
@@ -252,6 +253,6 @@ kubectl get pods -n $NS
 
 Expected: 3/3 `1/1 Running`, no pod in CrashLoopBackOff.
 
-Rule of thumb for liveness: 
+Rule of thumb for liveness: The Liveness probe should be the slowest to give up because Readiness should finish probing first, if Liveness went off first then it would be killed before Readiness got to check, so the pod is removed from the Service before it is killed, so no traffic hits a restarting container. Readiness is at 2 x 5 = 10s while Liveness is at 3 x 10 = 30s, so it finishes checking if it is ready while Liveness checks if it is live. Also, Liveness shouldn't be managing the boot time, the Startup Probe should be covering that, or Liveness will kill before given the time needed to startup. And finally, Liveness timeoutSeconds should be longer than the slowest normal /healthz reply, otherwise a slow but healthy app would get killed as well.
 
 > Say: "Resetting the ConfigMap to 0 and re-applying the good Deployment. The startup probe is back and liveness returns to 3 x 10, so I expect a normal rollout to 3/3 Ready with 0 restarts on the new pods."
