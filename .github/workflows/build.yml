@@ -11,7 +11,7 @@ on:
 # Define environment variables for the Docker image name and tag.
 env:
   IMAGE: aaronkingtech/flaky-040171092
-  TAG: v1
+  TAG: v2
 
 # Define the jobs to be run in this workflow.
 jobs:

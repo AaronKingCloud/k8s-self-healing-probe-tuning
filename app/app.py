@@ -4,6 +4,8 @@ from flask import Flask, jsonify
 import os
 import socket
 import time
+import signal
+import sys
 
 # Flask application instance
 app = Flask(__name__)
@@ -24,6 +26,17 @@ student_id = os.getenv(
     "STUDENT_ID",
     "STUDENT_ID"
 )
+
+# Exit cleanly when Kubernetes sends SIGTERM.
+# The app runs as PID 1 in the container, and Linux ignores SIGTERM
+# for PID 1 unless the program installs a handler. Without this,
+# every kill waited the full 30 s grace period before SIGKILL.
+def handle_sigterm(signum, frame):
+    print("Received SIGTERM, shutting down", flush=True)
+    sys.exit(0)
+
+
+signal.signal(signal.SIGTERM, handle_sigterm)
 
 # Get the hostname of the machine
 hostname = socket.gethostname()

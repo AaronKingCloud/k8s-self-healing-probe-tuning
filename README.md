@@ -49,7 +49,7 @@ A small Flask app (`app/`) with knobs set through a ConfigMap:
 
 Endpoints: `/` (hello, plus the pod name), `/healthz` (probe target), and `/wedge` (makes `/healthz` return 500 until the container restarts).
 
-Image: `aaronkingtech/flaky-040171092:v1`, built and pushed to Docker Hub by GitHub Actions (`.github/workflows/build.yml`) on every push to `main`.
+Image: `aaronkingtech/flaky-040171092:v2`, built and pushed to Docker Hub by GitHub Actions (`.github/workflows/build.yml`) on every push to `main`.
 
 ## Repository structure
 
