@@ -39,6 +39,14 @@ spec:
         ports:
         - containerPort: 8080
 
+
+        # Wait 5 s before SIGTERM, so the Service stops routing here first.
+        # v2 exits instantly on SIGTERM; without this, each rollout dropped ~1 request.
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sleep", "5"]
+
         envFrom:
         - configMapRef:
             name: flaky-config-040171092
