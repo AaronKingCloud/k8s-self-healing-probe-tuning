@@ -1,0 +1,8 @@
+  Type     Reason     Age                 From               Message
+  ----     ------     ----                ----               -------
+  Normal   Scheduled  2m4s                default-scheduler  Successfully assigned probes-040171092/flaky-040171092-85d789f744-gvmw5 to probe-040171092-worker2
+  Normal   Pulling    2m3s                kubelet            spec.containers{flaky-app}: Pulling image "aaronkingtech/flaky-040171092:v1"
+  Normal   Pulled     2m                  kubelet            spec.containers{flaky-app}: Successfully pulled image "aaronkingtech/flaky-040171092:v1" in 3.029s (3.029s including waiting). Image size: 48262784 bytes.
+  Normal   Created    2m                  kubelet            spec.containers{flaky-app}: Container created
+  Normal   Started    2m                  kubelet            spec.containers{flaky-app}: Container started
+  Warning  Unhealthy  3s (x24 over 115s)  kubelet            spec.containers{flaky-app}: Readiness probe failed: Get "http://10.244.1.2:8080/healthz": context deadline exceeded (Client.Timeout exceeded while awaiting headers)

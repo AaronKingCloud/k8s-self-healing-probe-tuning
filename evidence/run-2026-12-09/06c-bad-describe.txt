@@ -1,0 +1,10 @@
+  Type     Reason     Age                   From               Message
+  ----     ------     ----                  ----               -------
+  Normal   Scheduled  2m23s                 default-scheduler  Successfully assigned probes-040171092/flaky-040171092-59c8f87f45-5q78w to probe-040171092-worker
+  Warning  Unhealthy  96s (x5 over 2m22s)   kubelet            spec.containers{flaky-app}: Liveness probe failed: Get "http://10.244.1.6:8080/healthz": dial tcp 10.244.1.6:8080: connect: connection refused
+  Warning  BackOff    95s (x9 over 2m20s)   kubelet            spec.containers{flaky-app}: Back-off restarting failed container flaky-app in pod flaky-040171092-59c8f87f45-5q78w_probes-040171092(23fb45a2-5e12-4df1-bc66-26420f793b5e)
+  Normal   Pulled     45s (x6 over 2m23s)   kubelet            spec.containers{flaky-app}: Container image "aaronkingtech/flaky-040171092:v2" already present on machine and can be accessed by the pod
+  Normal   Created    45s (x6 over 2m23s)   kubelet            spec.containers{flaky-app}: Container created
+  Normal   Started    45s (x6 over 2m23s)   kubelet            spec.containers{flaky-app}: Container started
+  Warning  Unhealthy  44s (x11 over 2m23s)  kubelet            spec.containers{flaky-app}: Readiness probe failed: Get "http://10.244.1.6:8080/healthz": dial tcp 10.244.1.6:8080: connect: connection refused
+  Normal   Killing    43s (x6 over 2m22s)   kubelet            spec.containers{flaky-app}: Container flaky-app failed liveness probe, will be restarted

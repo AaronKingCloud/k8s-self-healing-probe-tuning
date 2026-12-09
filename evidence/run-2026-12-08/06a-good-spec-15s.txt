@@ -1,0 +1,7 @@
+NAME                               READY   STATUS        RESTARTS   AGE
+curl-040171092                     1/1     Running       0          42m
+flaky-040171092-69867bc998-58h7v   1/1     Running       0          41s
+flaky-040171092-69867bc998-pcbdc   1/1     Running       0          20s
+flaky-040171092-69867bc998-xsp72   1/1     Running       0          61s
+flaky-040171092-745bd455dd-44t5n   1/1     Terminating   0          10m
+flaky-040171092-745bd455dd-dpl24   1/1     Terminating   0          7m33s

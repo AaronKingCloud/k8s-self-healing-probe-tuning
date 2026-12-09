@@ -1,0 +1,8 @@
+Events:
+  Type     Reason     Age                  From               Message
+  ----     ------     ----                 ----               -------
+  Normal   Scheduled  110s                 default-scheduler  Successfully assigned probes-040171092/flaky-040171092-745bd455dd-dpl24 to probe-040171092-worker2
+  Normal   Pulled     109s                 kubelet            spec.containers{flaky-app}: Container image "aaronkingtech/flaky-040171092:v1" already present on machine and can be accessed by the pod
+  Normal   Created    109s                 kubelet            spec.containers{flaky-app}: Container created
+  Normal   Started    109s                 kubelet            spec.containers{flaky-app}: Container started
+  Warning  Unhealthy  20s (x18 over 105s)  kubelet            spec.containers{flaky-app}: Startup probe failed: Get "http://10.244.1.6:8080/healthz": dial tcp 10.244.1.6:8080: connect: connection refused

@@ -1,0 +1,15 @@
+60s         Normal    ScalingReplicaSet   deployment/flaky-040171092              (combined from similar events): Scaled up replica set flaky-040171092-69646797b5 from 2 to 3
+60s         Normal    SuccessfulDelete    replicaset/flaky-040171092-69867bc998   Deleted pod: flaky-040171092-69867bc998-pcbdc
+60s         Normal    Killing             pod/flaky-040171092-69867bc998-pcbdc    Stopping container flaky-app
+59s         Normal    SuccessfulCreate    replicaset/flaky-040171092-69646797b5   Created pod: flaky-040171092-69646797b5-2sw6j
+59s         Normal    Scheduled           pod/flaky-040171092-69646797b5-2sw6j    Successfully assigned probes-040171092/flaky-040171092-69646797b5-2sw6j to probe-040171092-worker2
+28s         Normal    Started             pod/flaky-040171092-69646797b5-2sw6j    Container started
+28s         Normal    Pulled              pod/flaky-040171092-69646797b5-2sw6j    Container image "aaronkingtech/flaky-040171092:v1" already present on machine and can be accessed by the pod
+28s         Normal    Created             pod/flaky-040171092-69646797b5-2sw6j    Container created
+27s         Warning   Unhealthy           pod/flaky-040171092-69646797b5-2sw6j    Liveness probe failed: Get "http://10.244.1.9:8080/healthz": dial tcp 10.244.1.9:8080: connect: connection refused
+27s         Normal    Killing             pod/flaky-040171092-69646797b5-2sw6j    Container flaky-app failed liveness probe, will be restarted
+17s         Warning   Unhealthy           pod/flaky-040171092-69646797b5-2sw6j    Readiness probe failed: Get "http://10.244.1.9:8080/healthz": dial tcp 10.244.1.9:8080: connect: connection refused
+5s          Normal    Started             pod/flaky-040171092-69646797b5-hhjt6    Container started
+5s          Normal    Created             pod/flaky-040171092-69646797b5-hhjt6    Container created
+5s          Normal    Killing             pod/flaky-040171092-69646797b5-hhjt6    Container flaky-app failed liveness probe, will be restarted
+5s          Normal    Pulled              pod/flaky-040171092-69646797b5-hhjt6    Container image "aaronkingtech/flaky-040171092:v1" already present on machine and can be accessed by the pod
