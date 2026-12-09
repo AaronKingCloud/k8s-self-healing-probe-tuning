@@ -57,6 +57,8 @@ SVC=flaky-svc-040171092
 CURL=curl-040171092
 ```
 
+Run this in every terminal you open, including the one you ran `bootstrap.sh` from. If a variable is empty, kubectl reads the next flag as the namespace and fails with `namespaces "-l" not found`.
+
 ---
 
 ## 1. Bootstrap from a clean host
@@ -68,7 +70,7 @@ kubectl get pods -n $NS -w
 
 Expected: 3 pods `flaky-040171092-...` reach `1/1 Running` with 0 restarts, plus `curl-040171092` Running. Press Ctrl+C to stop watching.
 
-> Say: "The Bootstrap creates a 3-node kind cluster, applies the manifests in order, and waits for the rollout. From this, I expect 3 flaky pods to reach 1/1 Ready with 0 restarts, plus the curl pod is Running, all within 15 minutes."
+> Say: "The Bootstrap creates a 3-node kind cluster, applies the manifests in order, and waits for the rollout. From this, I expect 3 flaky pods to reach 1/1 Ready with 0 restarts, plus the curl pod is Running, all within about a minute and a half"
 
 ---
 
@@ -98,7 +100,7 @@ kubectl get endpointslices -n $NS -l kubernetes.io/service-name=$SVC -o yaml | g
 
 ### 2c. Path 1 - wedge a pod (see procedure 3)
 
-Expected: the wedged pod's IP disappears from the endpoints after ~10 s (readiness 2 × 5 s), liveness restarts it at ~30 s (3 × 10 s), and the IP comes back once it is Ready. The curl loop never prints REQUEST FAILED.
+Expected: the wedged pod's IP disappears from the endpoints after ~10 s (readiness 2 × 5 s), liveness restarts it at ~30 s (3 × 10 s), and the IP comes back once it is Ready. The curl loop never prints REQUEST FAILED. The app exits as soon as it gets SIGTERM (image v2), so the restart happens right away; with v1 it ignored SIGTERM and the restart took a further 30 s (the grace period).
 
 > Say: "When I wedge this pod, its /healthz starts returning 500. After 10 seconds, readiness fails twice (2 x 5), so its IP drops off the endpoints, and the Service stops sending it traffic. Liveness keeps failing and restarts the container after about 30 seconds (3 x 10). Once it's Ready again, the IP comes back. Traffic was removed for 20s before the kill, so the curl loop shouldn't print REQUEST FAILED."
 
@@ -114,9 +116,9 @@ kubectl rollout restart deployment/$DEP -n $NS
 kubectl get pods -n $NS -w
 ```
 
-Expected: new pods stay `0/1 Running` with 0 restarts (readiness fails, 2 s > 1 s; liveness passes, 2 s < 3 s). The rollout stalls, and the old pods keep serving. Reset with procedure 7.
+Expected: one new pod stays `0/1 Running` with 0 restarts (readiness fails, 2 s > 1 s; liveness passes, 2 s < 3 s). Only one, because a rolling update adds 1 extra pod (maxSurge) and waits for it to be Ready before replacing anything. The rollout stalls, and the 3 old pods keep serving. Reset with procedure 7.
 
-> Say: "Now /healthz takes 2s. Readiness has a 1s timeout, so it will fail every time, and the new pods never get to become Ready or start receiving traffic. Liveness and startup have a 3s timeout, so they pass, and nothing gets restarted. I expect the new pods to be 0/1 Running with 0 restarts indefitely. Never Ready, but never killed. Unlike with the wedge, this won't heal itself, the slowness isn't something a restart can fix."
+> Say: "Now /healthz takes 2s. Readiness has a 1s timeout, so it will fail every time, and the new pod never gets to become Ready or start receiving traffic. Liveness and startup have a 3s timeout, so they pass, and nothing gets restarted. I expect the new pod to be 0/1 Running with 0 restarts indefinitely. Never Ready, but never killed. Unlike with the wedge, this won't heal itself, the slowness isn't something a restart can fix."
 
 ---
 
@@ -217,7 +219,7 @@ kubectl apply -f manifests/90-bad-liveness.yaml
 kubectl get pods -n $NS -w
 ```
 
-Expected: a new pod's RESTARTS keeps climbing and its STATUS shows `CrashLoopBackOff`. The rolling update only replaces old pods once a new one is Ready, so the old pods keep serving and the curl loop keeps working.
+Expected: **one** new pod appears; it is killed by liveness within ~1–2 s, before its 15 s boot finishes, so it is never Ready. Its RESTARTS keeps climbing and its STATUS shows `CrashLoopBackOff`. The rolling update only replaces an old pod once a new one is Ready, so the 3 old pods keep serving and the curl loop keeps working. (Needs image v2: before the app handled SIGTERM, the bad pod lived through the 30 s grace period, became Ready at 15 s, and the rollout replaced the good pods, which caused a real outage on 2026-12-08.)
 
 ### 6c. Read the cause from events
 
