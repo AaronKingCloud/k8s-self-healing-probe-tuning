@@ -21,6 +21,16 @@ spec:
         app: flaky-040171092
 
     spec:
+      # Spread replicas across nodes, so one node failing can't take out every pod.
+      # ScheduleAnyway = a preference, not a hard rule: pods still get scheduled
+      # if a perfect spread isn't possible (e.g. one worker is down).
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: ScheduleAnyway
+        labelSelector:
+          matchLabels:
+            app: flaky-040171092
       containers:
       - name: flaky-app
   

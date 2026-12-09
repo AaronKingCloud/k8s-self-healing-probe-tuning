@@ -22,6 +22,12 @@ kind create cluster --name probe-040171092 --config kind-config.yaml
 # Confirm cluster creation.
 echo "Cluster created successfully."
 
+# Wait for every node to be Ready before deploying anything.
+# Without this, pods get scheduled while a worker is still NotReady
+# (it has a not-ready taint), so they all land on the other worker.
+echo "Waiting for all nodes to be Ready..."
+kubectl wait --for=condition=Ready nodes --all --timeout=120s
+
 # Create the project namespace.
 # All project resources are deployed into this namespace.
 echo "Creating namespace..."
