@@ -16,7 +16,7 @@ Demonstrate how Kubernetes startup, readiness and liveness probes keep an app he
 
 One EC2 host (m5.large, Ubuntu 26.04, Learner Lab) built with Terraform. Docker on the host runs a 3-node **kind** cluster (1 control-plane, 2 workers). The app runs as 3 replicas behind a ClusterIP Service, and a curl pod inside the cluster sends traffic to it.
 
-Diagram: _to be added_
+![Architecture diagram](docs/architecture.drawio.png)
 
 ## How to run it
 
