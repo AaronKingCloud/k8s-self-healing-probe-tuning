@@ -1,0 +1,69 @@
+Checking for existing kind cluster...
+No kind clusters found.
+Creating kind cluster...
+Creating cluster "probe-040171092" ...
+ • Ensuring node image (kindest/node:v1.37.0) 🖼️  ...
+ ✓ Ensuring node image (kindest/node:v1.37.0) 🖼️
+ • Preparing nodes 📦 📦 📦   ...
+ ✓ Preparing nodes 📦 📦 📦 
+ • Writing configuration 📜  ...
+ ✓ Writing configuration 📜
+ • Starting control-plane 🕹️  ...
+ ✓ Starting control-plane 🕹️
+ • Installing CNI 🔌  ...
+ ✓ Installing CNI 🔌
+ • Installing StorageClass 💾  ...
+ ✓ Installing StorageClass 💾
+ • Joining worker nodes 🚜  ...
+ ✓ Joining worker nodes 🚜
+Set kubectl context to "kind-probe-040171092"
+You can now use your cluster with:
+
+kubectl cluster-info --context kind-probe-040171092
+
+Have a question, bug, or feature request? Let us know! https://kind.sigs.k8s.io/#community 🙂
+Cluster created successfully.
+Waiting for all nodes to be Ready...
+node/probe-040171092-control-plane condition met
+node/probe-040171092-worker condition met
+node/probe-040171092-worker2 condition met
+Creating namespace...
+namespace/probes-040171092 created
+Creating ConfigMap...
+configmap/flaky-config-040171092 created
+Creating Service...
+service/flaky-svc-040171092 created
+Creating Deployment...
+deployment.apps/flaky-040171092 created
+Creating curl pod...
+pod/curl-040171092 created
+Waiting for Deployment rollout...
+Waiting for deployment "flaky-040171092" rollout to finish: 0 of 3 updated replicas are available...
+Waiting for deployment "flaky-040171092" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "flaky-040171092" rollout to finish: 2 of 3 updated replicas are available...
+deployment "flaky-040171092" successfully rolled out
+Waiting for curl pod...
+pod/curl-040171092 condition met
+
+=== Pods ===
+NAME                               READY   STATUS    RESTARTS   AGE   IP           NODE                      NOMINATED NODE   READINESS GATES
+curl-040171092                     1/1     Running   0          12s   10.244.1.3   probe-040171092-worker    <none>           <none>
+flaky-040171092-56597bffc4-kk4jp   1/1     Running   0          12s   10.244.1.2   probe-040171092-worker    <none>           <none>
+flaky-040171092-56597bffc4-lvjtz   1/1     Running   0          12s   10.244.2.3   probe-040171092-worker2   <none>           <none>
+flaky-040171092-56597bffc4-q2q4g   1/1     Running   0          12s   10.244.2.2   probe-040171092-worker2   <none>           <none>
+
+=== Services ===
+NAME                  TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+flaky-svc-040171092   ClusterIP   10.96.170.200   <none>        8080/TCP   12s
+
+=== Nodes ===
+NAME                            STATUS   ROLES           AGE   VERSION
+probe-040171092-control-plane   Ready    control-plane   45s   v1.37.0
+probe-040171092-worker          Ready    <none>          29s   v1.37.0
+probe-040171092-worker2         Ready    <none>          29s   v1.37.0
+
+Bootstrap completed successfully.
+
+real	1m20.067s
+user	0m3.414s
+sys	0m1.504s
