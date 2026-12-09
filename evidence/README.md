@@ -15,6 +15,15 @@ Raw terminal transcripts (captured with `tee` on the host). File numbers match r
 | 06*.txt | 6 | Anti-demo on v1: bad pod went Ready during the 30 s SIGTERM grace and replaced good pods (fixed in v2) |
 | 07-recover.txt | 7 | Recovery to 3/3 Ready |
 
+## run-2026-12-09/ — second EC2 run, image v2
+
+Proves the fixes: pods spread across both workers; wedge restart gap 1 s (was 30 s). Anti-demo: 0 failed requests, but one good pod still replaced (`06b-replicasets.txt`, `cctx8` in `03-pods-watch.txt`). `06m-*` = minReadySeconds 20 test (inconclusive). Found 1 dropped request per rollout → added preStop.
+
+## run-2026-12-09-rehearsal/ — full timed rehearsals, v2 + preStop
+
+Two complete presentation run-throughs (wedge, latency break, repair): **0 REQUEST FAILED** (`02-curl-loop.txt`).
+
+
 ## old-local-runs/
 
 Hand-written summaries from early local testing, before the EC2 setup. Kept for reference; superseded by the raw transcripts above.
